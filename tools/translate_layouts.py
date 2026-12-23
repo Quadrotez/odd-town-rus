@@ -1,0 +1,126 @@
+"""Redraw the baked-in labels of the Tab help textures in Russian.
+
+Keyboard_Layout / Controller_Layout are PF_DXT5 Texture2D assets whose
+labels exist only as pixels. We decode the single mip, repaint each label
+(erase rect -> refill transparent/sampled background -> draw Russian text in original ink), then
+re-encode ONLY the DXT5 blocks that intersect an edited rect, splicing them
+into the original compressed payload byte-for-byte elsewhere.
+
+Usage: python3 translate_layouts.py <game Content dir> <output tree Content dir>
+Output paths mirror the game layout under <output tree>.
+"""
+import os, shutil, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dxt5 import decode, encode_block
+from PIL import Image, ImageDraw, ImageFont
+import statistics
+
+W, H = 2100, 1500
+HDR = 141  # uexp header before mip0; mip0 = 525*375*16 = 3150000 bytes (export is 4 bytes shorter than file: trailing package footer)
+FONT = '/usr/share/fonts/TTF/DejaVuSans-Bold.ttf'
+
+# (x0,y0,x1,y1, text) label rects in the 2100x1500 texture
+
+EDITS = {
+ 'Keyboard_Layout': [
+   (0,140,535,225,'TAB — открыть/закрыть'),
+   (85,285,270,350,'Пинок'),
+   (105,385,330,445,'Движение'),
+   (200,450,480,550,'Взаимодействие'),
+   (510,370,1010,450,'Трясти NPC'),
+   (610,450,980,530,'Сохранить игру'),
+   (35,980,305,1075,'Спринт'),
+   (475,965,660,1040,'Прыжок'),
+   (305,1075,510,1150,'Драться'),
+ ],
+ 'Controller_Layout': [
+   (255,250,965,330,'Зум / левый удар'),
+   (1040,250,2015,330,'Правый удар / бросок'),
+   (415,440,640,525,'Пинок'),
+   (1460,425,2040,590,'Трясти NPC\n(удерживать)'),
+   (1500,610,1830,690,'Прыжок'),
+   (1570,770,1835,835,'Драться'),
+   (1530,930,1905,1005,'Взаимодействие'),
+   (230,760,580,835,'Движение'),
+   (230,830,895,920,'Спринт (нажать)'),
+   (690,1060,940,1140,'Сохранить'),
+   (1040,1060,1315,1140,'Осмотр'),
+ ],
+}
+
+def border_stats(im, x0,y0,x1,y1):
+    """Median RGB + opaque fraction along the rect border (RGBA image)."""
+    px = im.load(); cols = []
+    for x in range(x0,x1,7):
+        for y in (y0,y0+1,y0+2,y1-3,y1-2,y1-1): cols.append(px[x,y])
+    for y in range(y0,y1,7):
+        for x in (x0,x0+1,x0+2,x1-3,x1-2,x1-1): cols.append(px[x,y])
+    opaque = [c for c in cols if c[3] > 128]
+    med = tuple(int(statistics.median(c[i] for c in opaque)) for i in range(3)) if opaque else (0,0,0)
+    return med, len(opaque)/max(1,len(cols))
+
+def fit_font(text, max_w, max_h):
+    size = 200
+    while size > 8:
+        f = ImageFont.truetype(FONT, size)
+        lines = text.split('\n')
+        w = max(f.getbbox(l)[2]-f.getbbox(l)[0] for l in lines)
+        h = sum((f.getbbox(l)[3]-f.getbbox(l)[1]) for l in lines) + 8*(len(lines)-1)
+        if w <= max_w and h <= max_h: return f, size
+        size -= 4
+    return ImageFont.truetype(FONT, size), size
+
+def process(src_uexp, dst_uexp, edits):
+    data = open(src_uexp,'rb').read()
+    assert len(data) - HDR == 3150000, len(data)
+    rgba = decode(data[HDR:], W, H)
+    im = Image.frombytes('RGBA',(W,H),bytes(rgba))
+    dr = ImageDraw.Draw(im)
+    for x0,y0,x1,y1,text in edits:
+        med, opaque_frac = border_stats(im,x0,y0,x1,y1)
+        if opaque_frac < 0.5:
+            # label sits on transparent background: erase to transparent, black glyphs (as original)
+            dr.rectangle([x0,y0,x1,y1], fill=(0,0,0,0))
+            ink = (0,0,0,255)
+        else:
+            dr.rectangle([x0,y0,x1,y1], fill=med+(255,))
+            ink = (255,255,255,255) if sum(med) < 384 else (0,0,0,255)
+        f,_ = fit_font(text, (x1-x0)-20, (y1-y0)-12)
+        lines = text.split('\n')
+        lh = max(f.getbbox(l)[3]-f.getbbox(l)[1] for l in lines)
+        ty = y0 + ((y1-y0) - lh*len(lines) - 8*(len(lines)-1))//2
+        for ln in lines:
+            bb = f.getbbox(ln); tw = bb[2]-bb[0]
+            tx = x0 + ((x1-x0)-tw)//2 - bb[0]
+            dr.text((tx,ty-bb[1]), ln, font=f, fill=ink)
+            ty += lh + 8
+    # splice re-encoded blocks into the original payload
+    out = bytearray(data)
+    pix = im.load()
+    touched = set()
+    for x0,y0,x1,y1,_ in edits:
+        for by in range(max(0,y0//4-1), min(H//4, (y1+3)//4+1)):
+            for bx in range(max(0,x0//4-1), min(W//4, (x1+3)//4+1)):
+                touched.add((bx,by))
+    bw = W//4
+    for bx,by in touched:
+        blk = []
+        for py in range(4):
+            for px_ in range(4):
+                blk.append(pix[bx*4+px_, by*4+py])
+        off = HDR + (by*bw+bx)*16
+        out[off:off+16] = encode_block(blk)
+    os.makedirs(os.path.dirname(dst_uexp), exist_ok=True)
+    open(dst_uexp,'wb').write(out)
+    print(f'{os.path.basename(dst_uexp)}: {len(touched)} blocks re-encoded, size unchanged ({len(out)})')
+
+def main(content_in, content_out):
+    rel = 'FirstPerson/UI/Widgets'
+    for name, edits in EDITS.items():
+        process(f'{content_in}/{rel}/{name}.uexp',
+                f'{content_out}/{rel}/{name}.uexp', edits)
+        shutil.copyfile(f'{content_in}/{rel}/{name}.uasset',
+                        f'{content_out}/{rel}/{name}.uasset')
+
+if __name__ == '__main__':
+    main(sys.argv[1], sys.argv[2])

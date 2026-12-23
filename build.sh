@@ -17,6 +17,7 @@ REF_FONT="$HERE/build/reference/PixelGrunge.ufont"
 
 rm -rf "$HERE/build/tree"
 python3 "$HERE/tools/apply.py" "$CONTENT" "$HERE/$TR" "$HERE/build/tree"
+python3 "$HERE/tools/translate_layouts.py" "$CONTENT" "$HERE/build/tree/PixelCity/Content"
 
 mkdir -p "$HERE/build/tree/PixelCity/Content/Localization/Game/en"
 python3 "$HERE/tools/merge_locres.py" \
