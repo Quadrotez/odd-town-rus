@@ -15,12 +15,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from u5tool import Package, read_fstring
 
 NAMES = {
-    'Justine': 'Жюстин', 'Lucas': 'Лукас', 'Eliot': 'Элиот',
-    'Huguette': 'Югетта', 'Michel': 'Мишель', 'Lenny': 'Ленни',
-    'Lenny Fizzlebang': 'Ленни Физзлбэнг', 'Luigi': 'Луиджи',
-    'Pierre': 'Пьер', 'Claude': 'Клод', 'Eric': 'Эрик', 'Kevin': 'Кевин',
-    'Ginger': 'Рыжий', 'Shorty': 'Коротышка', 'Jack': 'Джек',
-    'Patrick': 'Патрик',
+    'Justine': 'Жюстин', 'Lucas': 'Лукас',
+    'Huguette': 'Югетта', 'Michel': 'Мишель',
+    'Lenny Fizzlebang': 'Ленни Физзлбэнг',
+    'Pierre': 'Пьер', 'Claude': 'Клод', 'Eric': 'Эрик',
+    'Ginger': 'Рыжий', 'Shorty': 'Коротышка',
     'Headline : Another local reported missing!': 'Заголовок: ещё один местный объявлен пропавшим!',
     'Headline : Lenny Fizzlebang, former hollywood star, becomes new mayor!': 'Заголовок: Ленни Физзлбэнг, бывшая голливудская звезда, становится новым мэром!',
     'Headline : New Bistro Serves Croque-Monsieur': 'Заголовок: новое бистро подаёт крок-месье',
@@ -38,8 +37,18 @@ NAMES = {
     "That's Michel's wife... she's dead.": 'Это жена Мишеля... она мертва.',
     'Looks like a note, important one I hope.': 'Похоже на записку. Надеюсь, важную.',
     'Of course they walled off this escape path.': 'Конечно, они замуровали этот путь к бегству.',
+    'A kick should open that door.': 'Пинок должен открыть эту дверь.',
+    'A good kick should open it.': 'Хороший пинок должен это открыть.',
+    "Can't sleep here right now.": 'Сейчас здесь не поспишь.',
+    'At least, the bed was made': 'По крайней мере, кровать застелена.',
+    'I need a shovel for that': 'Мне нужна лопата для этого.',
+    'Looks a torn piece of canvas': 'Выглядит как порванный кусок холста.',
+    "Looks like Eliot's stash": 'Похоже на тайник Элиота.',
+    'Poster of a missing person.': 'Плакат с пропавшим человеком.',
+    'Punches deal double damage': 'Удары наносят двойной урон.',
+    'The wall looks weak here': 'Стена здесь выглядит хлипкой.',
 }
-SCAN_DIRS = ('ANIMATION', 'FirstPerson', 'CHARACTERS', 'Interact_Objects')
+SCAN_DIRS = ('ANIMATION', 'FirstPerson', 'CHARACTERS', 'Interact_Objects', 'Night_Day')
 
 def summary_layout(b):
     """Return (header_size_pos, ints_start, guid_start, guid_end, name_off)
