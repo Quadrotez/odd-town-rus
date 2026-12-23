@@ -12,10 +12,24 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 CONTENT="$GAME_DIR/PixelCity/Content"
 [ -d "$CONTENT" ] || CONTENT="$GAME_DIR"   # allow passing Content directly
 
+REF_LOCRES="$HERE/build/reference/Game.locres"
+REF_FONT="$HERE/build/reference/PixelGrunge.ufont"
+
 rm -rf "$HERE/build/tree"
 python3 "$HERE/tools/apply.py" "$CONTENT" "$HERE/$TR" "$HERE/build/tree"
 
+mkdir -p "$HERE/build/tree/PixelCity/Content/Localization/Game/en"
+python3 "$HERE/tools/merge_locres.py" \
+    "$CONTENT/Localization/Game/en/Game.locres" \
+    "$REF_LOCRES" "$HERE/$TR" \
+    "$HERE/build/tree/PixelCity/Content/Localization/Game/en/Game.locres"
+
+if [ -f "$REF_FONT" ]; then
+    mkdir -p "$HERE/build/tree/PixelCity/Content/Main_Menu"
+    cp "$REF_FONT" "$HERE/build/tree/PixelCity/Content/Main_Menu/PixelGrunge.ufont"
+fi
+
 mkdir -p "$HERE/dist"
-repak pack "$HERE/build/tree" "$HERE/dist/zzz_OddTown_RU_P.pak" \
+repak pack "$HERE/build/tree" "$HERE/dist/zzz_OddTown_RU_PixelCity-Windows_P.pak" \
     -m ../../../ --version V11
-echo "built: $HERE/dist/zzz_OddTown_RU_P.pak"
+echo "built: $HERE/dist/zzz_OddTown_RU_PixelCity-Windows_P.pak"
