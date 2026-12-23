@@ -23,6 +23,9 @@ python3 "$HERE/tools/merge_locres.py" \
     "$CONTENT/Localization/Game/en/Game.locres" \
     "$REF_LOCRES" "$HERE/$TR" \
     "$HERE/build/tree/PixelCity/Content/Localization/Game/en/Game.locres"
+mkdir -p "$HERE/build/tree/PixelCity/Content/Localization/Game/ru"
+cp "$HERE/build/tree/PixelCity/Content/Localization/Game/en/Game.locres" \
+   "$HERE/build/tree/PixelCity/Content/Localization/Game/ru/Game.locres"
 
 if [ -f "$REF_FONT" ]; then
     mkdir -p "$HERE/build/tree/PixelCity/Content/Main_Menu"
