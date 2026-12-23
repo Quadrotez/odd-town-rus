@@ -34,17 +34,17 @@ EDITS = {
    (305,1075,510,1150,'Драться'),
  ],
  'Controller_Layout': [
-   (255,250,965,330,'Зум / левый удар'),
-   (1040,250,2015,330,'Правый удар / бросок'),
-   (415,440,640,525,'Пинок'),
-   (1460,425,2040,590,'Трясти NPC\n(удерживать)'),
-   (1500,610,1830,690,'Прыжок'),
-   (1570,770,1835,835,'Драться'),
-   (1530,930,1905,1005,'Взаимодействие'),
-   (230,760,580,835,'Движение'),
-   (230,830,895,920,'Спринт (нажать)'),
-   (690,1060,940,1140,'Сохранить'),
-   (1040,1060,1315,1140,'Осмотр'),
+   (240,235,975,345,'Зум / удар левой'),
+   (1025,235,2030,345,'Удар правой / бросок'),
+   (400,430,655,540,'Пинок'),
+   (1445,415,2055,600,'Трясти NPC\n(удерживать)'),
+   (1490,600,1845,700,'Прыжок'),
+   (1560,760,1850,845,'Драка'),
+   (1560,920,1930,1015,'Действие'),
+   (215,745,575,840,'Ходьба'),
+   (215,838,915,935,'Бег (нажать)','l','g'),
+   (620,1045,990,1155,'Сохранить'),
+   (1025,1050,1330,1150,'Обзор'),
  ],
 }
 
@@ -76,9 +76,17 @@ def process(src_uexp, dst_uexp, edits):
     rgba = decode(data[HDR:], W, H)
     im = Image.frombytes('RGBA',(W,H),bytes(rgba))
     dr = ImageDraw.Draw(im)
-    for x0,y0,x1,y1,text in edits:
+    for x0,y0,x1,y1,text,*rest in edits:
+        align = rest[0] if rest else 'c'
+        force = rest[1] if len(rest) > 1 else None
         med, opaque_frac = border_stats(im,x0,y0,x1,y1)
-        if opaque_frac < 0.5:
+        if force == 'g':
+            px = im.load()
+            for yy in range(y0,y1):
+                for xx in range(x0,x1):
+                    px[xx,yy] = (175,175,175,255)
+            ink = (0,0,0,255)
+        elif force == 't' or opaque_frac < 0.5:
             # label sits on transparent background: erase to transparent, black glyphs (as original)
             dr.rectangle([x0,y0,x1,y1], fill=(0,0,0,0))
             ink = (0,0,0,255)
@@ -90,15 +98,17 @@ def process(src_uexp, dst_uexp, edits):
         lh = max(f.getbbox(l)[3]-f.getbbox(l)[1] for l in lines)
         ty = y0 + ((y1-y0) - lh*len(lines) - 8*(len(lines)-1))//2
         for ln in lines:
+            if not ln: continue
             bb = f.getbbox(ln); tw = bb[2]-bb[0]
-            tx = x0 + ((x1-x0)-tw)//2 - bb[0]
-            dr.text((tx,ty-bb[1]), ln, font=f, fill=ink)
+            tx = (x0 + 12 - bb[0]) if align == 'l' else x0 + ((x1-x0)-tw)//2 - bb[0]
+            dr.text((tx,ty-bb[1]), ln, font=f, fill=ink, stroke_width=4, stroke_fill=ink)
             ty += lh + 8
     # splice re-encoded blocks into the original payload
     out = bytearray(data)
     pix = im.load()
     touched = set()
-    for x0,y0,x1,y1,_ in edits:
+    for _e in edits:
+        x0,y0,x1,y1 = _e[:4]
         for by in range(max(0,y0//4-1), min(H//4, (y1+3)//4+1)):
             for bx in range(max(0,x0//4-1), min(W//4, (x1+3)//4+1)):
                 touched.add((bx,by))
