@@ -21,6 +21,23 @@ NAMES = {
     'Pierre': 'Пьер', 'Claude': 'Клод', 'Eric': 'Эрик', 'Kevin': 'Кевин',
     'Ginger': 'Рыжий', 'Shorty': 'Коротышка', 'Jack': 'Джек',
     'Patrick': 'Патрик',
+    'Headline : Another local reported missing!': 'Заголовок: ещё один местный объявлен пропавшим!',
+    'Headline : Lenny Fizzlebang, former hollywood star, becomes new mayor!': 'Заголовок: Ленни Физзлбэнг, бывшая голливудская звезда, становится новым мэром!',
+    'Headline : New Bistro Serves Croque-Monsieur': 'Заголовок: новое бистро подаёт крок-месье',
+    'Headline : New Mayor, New Mesures, The Church must go! Says New Mayor.': 'Заголовок: новый мэр, новые меры! Церковь должна исчезнуть! — заявил новый мэр.',
+    "Headline : Nobody's Missing, Says New Police Chief": 'Заголовок: «Никто не пропадал», — заявляет новый начальник полиции.',
+    'Headline : Town Hall Hit by Sex Scandal!': 'Заголовок: мэрию потряс секс-скандал!',
+    "I hope these guys know what they're doing...": 'Надеюсь, эти парни знают, что делают...',
+    'With a crowbar, I could force open that door.': 'С монтировкой я мог бы вскрыть эту дверь.',
+    "A VHS tape with yesterday's date written on it, I should take it.": 'Кассета VHS с вчерашней датой. Надо её взять.',
+    "This VHS tape has yesterday's date written on it, I should take it.": 'На этой кассете вчерашняя дата. Надо её взять.',
+    'Looks like a ceremonial robe, I should take it.': 'Похоже на церемониальную робу. Надо её взять.',
+    'A reminder : Meeting at the usual bench at the usual time.': 'Напоминание: встретиться на обычной скамейке в обычное время.',
+    'Claudes favorite drink, he was here...': 'Любимый напиток Клода. Он здесь был...',
+    'Our friend favorite drink, he was here...': 'Любимый напиток нашего друга. Он здесь был...',
+    "That's Michel's wife... she's dead.": 'Это жена Мишеля... она мертва.',
+    'Looks like a note, important one I hope.': 'Похоже на записку. Надеюсь, важную.',
+    'Of course they walled off this escape path.': 'Конечно, они замуровали этот путь к бегству.',
 }
 SCAN_DIRS = ('ANIMATION', 'FirstPerson', 'CHARACTERS', 'Interact_Objects')
 
