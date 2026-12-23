@@ -16,7 +16,8 @@ REF_LOCRES="$HERE/build/reference/Game.locres"
 REF_FONT="$HERE/build/reference/PixelGrunge.ufont"
 
 rm -rf "$HERE/build/tree"
-python3 "$HERE/tools/apply.py" "$CONTENT" "$HERE/$TR" "$HERE/build/tree"
+python3 "$HERE/tools/apply.py" "$CONTENT" "$HERE/$TR" "$HERE/build/tree/PixelCity/Content"
+rm -f "$HERE/build/tree/PixelCity/missed.json"
 if [ -f "$HERE/layout_sources/Controller_Layout_ru.png" ]; then
     python3 "$HERE/tools/import_layouts.py" "$CONTENT" "$HERE/layout_sources" "$HERE/build/tree/PixelCity/Content"
 else
