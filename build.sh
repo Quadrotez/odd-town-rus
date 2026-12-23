@@ -17,7 +17,11 @@ REF_FONT="$HERE/build/reference/PixelGrunge.ufont"
 
 rm -rf "$HERE/build/tree"
 python3 "$HERE/tools/apply.py" "$CONTENT" "$HERE/$TR" "$HERE/build/tree"
-python3 "$HERE/tools/translate_layouts.py" "$CONTENT" "$HERE/build/tree/PixelCity/Content"
+if [ -f "$HERE/layout_sources/Controller_Layout_ru.png" ]; then
+    python3 "$HERE/tools/import_layouts.py" "$CONTENT" "$HERE/layout_sources" "$HERE/build/tree/PixelCity/Content"
+else
+    python3 "$HERE/tools/translate_layouts.py" "$CONTENT" "$HERE/build/tree/PixelCity/Content"
+fi
 
 mkdir -p "$HERE/build/tree/PixelCity/Content/Localization/Game/en"
 python3 "$HERE/tools/merge_locres.py" \
