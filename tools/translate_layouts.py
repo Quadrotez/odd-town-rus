@@ -42,7 +42,8 @@ EDITS = {
    (1560,760,1850,845,'Драка'),
    (1560,920,1930,1015,'Действие'),
    (215,745,575,840,'Ходьба'),
-   (215,838,915,935,'Бег (нажать)','l','g'),
+   (60,820,545,935,'Бег (нажать)','l','t'),
+   (540,820,920,935,'','c','p'),
    (620,1045,990,1155,'Сохранить'),
    (1025,1050,1330,1150,'Обзор'),
  ],
@@ -80,16 +81,17 @@ def process(src_uexp, dst_uexp, edits):
         align = rest[0] if rest else 'c'
         force = rest[1] if len(rest) > 1 else None
         med, opaque_frac = border_stats(im,x0,y0,x1,y1)
-        if force == 'g':
-            px = im.load()
-            for yy in range(y0,y1):
-                for xx in range(x0,x1):
-                    px[xx,yy] = (175,175,175,255)
-            ink = (0,0,0,255)
+        # Original labels: WHITE glyphs at alpha ~85-110 with a black shadow
+        # layer (alpha ~80, offset +4/+4) on transparent (255,255,255,0).
+        # Opaque black text is invisible on the dark in-game background.
+        shadow = None
+        if force == 'p':
+            dr.rectangle([x0,y0,x1,y1], fill=(255,255,255,100))
+            ink = (255,255,255,110)
         elif force == 't' or opaque_frac < 0.5:
-            # label sits on transparent background: erase to transparent, black glyphs (as original)
-            dr.rectangle([x0,y0,x1,y1], fill=(0,0,0,0))
-            ink = (0,0,0,255)
+            dr.rectangle([x0,y0,x1,y1], fill=(255,255,255,0))
+            ink = (255,255,255,110)
+            shadow = (0,0,0,90)
         else:
             dr.rectangle([x0,y0,x1,y1], fill=med+(255,))
             ink = (255,255,255,255) if sum(med) < 384 else (0,0,0,255)
@@ -101,6 +103,8 @@ def process(src_uexp, dst_uexp, edits):
             if not ln: continue
             bb = f.getbbox(ln); tw = bb[2]-bb[0]
             tx = (x0 + 12 - bb[0]) if align == 'l' else x0 + ((x1-x0)-tw)//2 - bb[0]
+            if shadow:
+                dr.text((tx+4,ty-bb[1]+4), ln, font=f, fill=shadow, stroke_width=4, stroke_fill=shadow)
             dr.text((tx,ty-bb[1]), ln, font=f, fill=ink, stroke_width=4, stroke_fill=ink)
             ty += lh + 8
     # splice re-encoded blocks into the original payload
