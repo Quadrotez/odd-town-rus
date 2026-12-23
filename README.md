@@ -1,5 +1,7 @@
 # Odd Town RU
 
+[![Скачать русификатор](https://img.shields.io/badge/-СКАЧАТЬ_РУСИФИКАТОР-2ea44f?style=for-the-badge)](https://github.com/Quadrotez/odd-town-rus/releases/latest)
+
 Русский перевод **Odd Town** (UE 5.3), сделанный с нуля поверх оригинальных asset'ов игры.
 
 ## Зачем свой
@@ -52,7 +54,7 @@ cargo install --git https://github.com/trumank/repak
 
 ## Установка
 
-Скопировать `dist/zzz_OddTown_RU_P.pak` в:
+Скопировать `zzz_OddTown_RU_PixelCity-Windows_P.pak` (из релизного архива или `dist/`) в:
 
 ```
 <игра>/PixelCity/Content/Paks/
