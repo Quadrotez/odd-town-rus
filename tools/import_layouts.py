@@ -13,7 +13,8 @@ from dxt5 import decode, encode_block
 from PIL import Image
 
 W, H = 2100, 1500
-HDR = 141
+HDR = 113
+PAYLOAD = 3150000
 NAMES = ('Keyboard_Layout', 'Controller_Layout')
 
 def process(name, content_in, png_in, content_out):
@@ -23,8 +24,8 @@ def process(name, content_in, png_in, content_out):
         print(f'{name}: no edited PNG at {png_path}, skipping'); return
     src = f'{content_in}/{rel}/{name}.uexp'
     data = bytearray(open(src,'rb').read())
-    assert len(data) - HDR == 3150000, len(data)
-    orig = Image.frombytes('RGBA',(W,H),bytes(decode(bytes(data[HDR:]),W,H)))
+    assert len(data) == HDR + PAYLOAD + 28, len(data)
+    orig = Image.frombytes('RGBA',(W,H),bytes(decode(bytes(data[HDR:HDR+PAYLOAD]),W,H)))
     edit = Image.open(png_path).convert('RGBA')
     assert edit.size == (W,H), (png_path, edit.size)
     op, ep = orig.load(), edit.load()

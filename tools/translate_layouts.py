@@ -16,7 +16,8 @@ from PIL import Image, ImageDraw, ImageFont
 import statistics
 
 W, H = 2100, 1500
-HDR = 141  # uexp header before mip0; mip0 = 525*375*16 = 3150000 bytes (export is 4 bytes shorter than file: trailing package footer)
+HDR = 113
+PAYLOAD = 3150000
 FONT = '/usr/share/fonts/TTF/DejaVuSans-Bold.ttf'
 
 # (x0,y0,x1,y1, text) label rects in the 2100x1500 texture
@@ -72,8 +73,8 @@ def fit_font(text, max_w, max_h):
 
 def process(src_uexp, dst_uexp, edits):
     data = open(src_uexp,'rb').read()
-    assert len(data) - HDR == 3150000, len(data)
-    rgba = decode(data[HDR:], W, H)
+    assert len(data) == HDR + PAYLOAD + 28, len(data)
+    rgba = decode(data[HDR:HDR+PAYLOAD], W, H)
     im = Image.frombytes('RGBA',(W,H),bytes(rgba))
     dr = ImageDraw.Draw(im)
     for x0,y0,x1,y1,text,*rest in edits:
