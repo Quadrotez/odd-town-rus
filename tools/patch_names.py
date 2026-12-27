@@ -19,6 +19,8 @@ NAMES = {
     'Huguette': 'Югетта', 'Michel': 'Мишель',
     'Lenny Fizzlebang': 'Ленни Физзлбэнг',
     'Pierre': 'Пьер', 'Claude': 'Клод', 'Eric': 'Эрик',
+    'Kevin': 'Кевин', 'Eliot': 'Элиот',
+    'Bernard': 'Бернар', 'Luigi': 'Луиджи',
     'Ginger': 'Рыжий', 'Shorty': 'Коротышка',
     'Headline : Another local reported missing!': 'Заголовок: ещё один местный объявлен пропавшим!',
     'Headline : Lenny Fizzlebang, former hollywood star, becomes new mayor!': 'Заголовок: Ленни Физзлбэнг, бывшая голливудская звезда, становится новым мэром!',
