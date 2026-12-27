@@ -6,6 +6,7 @@ lines/keys/controller art), then draws Russian labels in the same positions.
 Usage: python3 tools/make_layout_ru.py
 """
 import os
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,15 +15,15 @@ FONT = '/usr/share/fonts/TTF/DejaVuSans-Bold.ttf'
 GREY = (198, 199, 198, 255)
 
 KB = [
-    (0,   145, 600,  235, 'TAB — открыть/закрыть', 'l', 58),
+    (0,   145, 800,  235, 'TAB — открыть/закрыть', 'l', 58),
     (95,  280, 300,  355, 'Пинок',                  'c', 64),
-    (155, 380, 390,  455, 'Движение',               'c', 60),
-    (170, 455, 505,  540, 'Взаимодействие',         'l', 42),
-    (510, 380, 1020, 470, 'Трясти NPC',             'c', 64),
-    (660, 465, 1120, 545, 'Сохранить игру',         'c', 60),
-    (45,  990, 300,  1075,'Спринт',                 'c', 64),
-    (480, 970, 680,  1050,'Прыжок',                 'c', 64),
-    (295, 1070, 500, 1155,'Драться',                'c', 64),
+    (155, 375, 370,  455, 'Движение',               'c', 40),
+    (175, 460, 620,  540, 'Взаимодействие',         'l', 30),
+    (510, 380, 1020, 460, 'Трясти NPC',             'c', 60),
+    (500, 470, 1220, 545, 'Сохранить игру',         'c', 40),
+    (0,  990, 300,  1075,'Спринт',                 'c', 64),
+    (480, 958, 660,  1052,'Прыжок',                 'c', 50),
+    (230, 1035, 470,  1175,'Драться',               'c', 64),
 ]
 
 CTRL = [
@@ -33,7 +34,8 @@ CTRL = [
     (1520, 610, 1790, 705, 'Прыжок',                 'c', 64),
     (1570, 760, 1830, 855, 'Драка',                  'c', 64),
     (1570, 915, 1940, 1015,'Действие',               'c', 64),
-    (235,  765, 815,  920, 'Движение\nБег (нажать)', 'l', 48),
+    (235,  750, 540,  840, 'Движение',               'l', 40),
+    (235,  840, 960,  955, 'Бег (нажать)',           'l', 40),
     (740,  1030, 1030, 1140,'Сохранить',             'c', 44),
     (1070, 1030, 1360, 1140,'Обзор',                 'c', 44),
 ]
@@ -43,30 +45,75 @@ CTRL_BODY = [(660,545),(1395,545),(1490,600),(1555,760),(1565,930),(1500,1060),
              (555,680),(600,580)]
 
 
+def _dilate(mask, r=12):
+    m = mask.copy()
+    for _ in range(r):
+        d = m.copy()
+        d[1:, :] |= m[:-1, :]
+        d[:-1, :] |= m[1:, :]
+        d[:, 1:] |= m[:, :-1]
+        d[:, :-1] |= m[:, 1:]
+        m = d
+    return m
+
+
+def _erase_over_body(arr, rects):
+    rgb = arr[:, :, :3].astype(int)
+    alpha = arr[:, :, 3].astype(int)
+    mean = rgb.mean(axis=2)
+    neutral = (rgb.max(axis=2) - rgb.min(axis=2)) < 35
+    text = neutral & (alpha > 0) & (mean > 248)
+    seed = neutral & (alpha > 0) & (mean >= 90) & (mean <= 248)
+    for x0, y0, x1, y1, *_ in rects:
+        t = text[y0:y1, x0:x1]
+        s = seed[y0:y1, x0:x1]
+        dil = _dilate(s, 12)
+        fill = t & dil
+        fringe = neutral[y0:y1, x0:x1] & (alpha[y0:y1, x0:x1] > 0) & (mean[y0:y1, x0:x1] > 170) & _dilate(fill, 3)
+        vals = arr[y0:y1, x0:x1, :3].astype(float)
+        known = s & ~t & ~fringe
+        target = fill | (fringe & dil)
+        unknown = target.copy()
+        for _ in range(48):
+            if not unknown.any():
+                break
+            acc = np.zeros_like(vals)
+            cnt = np.zeros(unknown.shape)
+            acc[1:] += vals[:-1] * known[:-1, :, None]
+            cnt[1:] += known[:-1]
+            acc[:-1] += vals[1:] * known[1:, :, None]
+            cnt[:-1] += known[1:]
+            acc[:, 1:] += vals[:, :-1] * known[:, :-1, None]
+            cnt[:, 1:] += known[:, :-1]
+            acc[:, :-1] += vals[:, 1:] * known[:, 1:, None]
+            cnt[:, :-1] += known[:, 1:]
+            new = unknown & (cnt > 0)
+            vals[new] = acc[new] / cnt[new, None]
+            known[new] = True
+            unknown[new] = False
+        sub = arr[y0:y1, x0:x1]
+        sub[(t | fringe) & ~target] = (0, 0, 0, 0)
+        if target.any():
+            rgba = np.dstack([np.clip(vals, 0, 255).astype(np.uint8),
+                              np.full(vals.shape[:2], 255, np.uint8)])
+            sub[target] = rgba[target]
+
+
 def erase_glyphs(arr, rects, body_poly=None):
-    """Replace near-white opaque glyph pixels in rects with their backdrop."""
-    body = Image.new('L', (arr.shape[1], arr.shape[0]), 0)
+    """Replace text-like opaque glyph pixels in rects with their backdrop."""
     if body_poly:
-        ImageDraw.Draw(body).polygon(body_poly, fill=255)
-    b = bytearray(body.tobytes())
+        _erase_over_body(arr, rects)
+        return
     rgb = arr[:, :, :3]
     alpha = arr[:, :, 3]
-    white = (rgb.min(axis=2) > 225) & (alpha > 0)
-    body_white = (rgb.min(axis=2) > 204) & ((rgb.max(axis=2) - rgb.min(axis=2)) < 18) & (alpha > 0)
+    bright = (rgb.min(axis=2) > 200)
+    gray = ((rgb.max(axis=2) - rgb.min(axis=2)) < 30) & (rgb.mean(axis=2) > 80)
+    red = (rgb[:, :, 0] > 200) & (rgb[:, :, 1] < 40) & (rgb[:, :, 2] < 40) & (alpha > 0)
+    text_pixel = (bright | gray | red) | ((rgb.min(axis=2) > 180) & (alpha == 0))
     for x0, y0, x1, y1, *_ in rects:
-        sub = white[y0:y1, x0:x1]
-        sub_b = body_white[y0:y1, x0:x1]
-        if body_poly:
-            for yy in range(y0, y1):
-                row = yy * arr.shape[1]
-                for xx in range(x0, x1):
-                    if b[row+xx]:
-                        if sub_b[yy-y0, xx-x0]:
-                            arr[yy, xx] = GREY
-                    elif sub[yy-y0, xx-x0]:
-                        arr[yy, xx] = (0, 0, 0, 0)
-        else:
-            arr[y0:y1, x0:x1][sub] = (0, 0, 0, 0)
+        region = text_pixel[y0:y1, x0:x1]
+        ys, xs = np.where(region)
+        arr[y0 + ys, x0 + xs] = (0, 0, 0, 0)
 
 
 def draw_labels(im, rects):
@@ -89,11 +136,6 @@ def make(name, rects, body_poly=None):
     im = Image.open(os.path.join(SRC, f'{name}_orig.png')).convert('RGBA')
     arr = np.array(im).copy()
     erase_glyphs(arr, rects, body_poly)
-    if body_poly:
-        bm = Image.new('L', (arr.shape[1], arr.shape[0]), 0)
-        ImageDraw.Draw(bm).polygon(body_poly, fill=255)
-        b = np.array(bm) > 0
-        arr[840:920, 530:815][b[840:920, 530:815]] = GREY
     out = Image.fromarray(arr, 'RGBA')
     draw_labels(out, rects)
     path = os.path.join(SRC, f'{name}_ru.png')
