@@ -1,4 +1,6 @@
 build/
 dist/
+tools/harness/bin/
+tools/harness/obj/
 *.pyc
 __pycache__/

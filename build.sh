@@ -19,6 +19,14 @@ rm -rf "$HERE/build/tree"
 python3 "$HERE/tools/apply.py" "$CONTENT" "$HERE/$TR" "$HERE/build/tree/PixelCity/Content"
 rm -f "$HERE/build/tree/PixelCity/missed.json"
 python3 "$HERE/tools/patch_names.py" "$CONTENT" "$HERE/build/tree/PixelCity/Content"
+if [ ! -f "$HERE/tools/harness/bin/Release/net10.0/Harness.dll" ]; then
+    dotnet build "$HERE/tools/harness" -c Release >/dev/null 2>&1 || true
+fi
+if [ -f "$HERE/tools/harness/bin/Release/net10.0/Harness.dll" ]; then
+    python3 "$HERE/tools/patch_ftext.py" "$CONTENT" "$HERE/build/tree/PixelCity/Content"
+else
+    echo "warning: ftext harness not built (tools/harness), skipping bytecode text patch" >&2
+fi
 python3 "$HERE/tools/import_layouts.py" "$CONTENT" "$HERE/layout_sources" "$HERE/build/tree/PixelCity/Content"
 
 mkdir -p "$HERE/build/tree/PixelCity/Content/Localization/Game/en"
